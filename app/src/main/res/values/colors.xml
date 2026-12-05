@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="obsidian_void">#FF070B12</color>
+    <color name="tactical_slate">#FF0D1420</color>
+    <color name="cyber_cyan">#FF00E5FF</color>
+    <color name="emerald_safe">#FF00E676</color>
+    <color name="amber_warn">#FFFFB300</color>
+    <color name="crimson_alert">#FFFF3D57</color>
+</resources>

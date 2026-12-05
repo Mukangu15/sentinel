@@ -1,0 +1,6 @@
+{
+  "name": "Sentinel",
+  "description": "Plateforme de cyber-renseignement légal OSINT : surface d'attaque, sous-domaines, technologies, expositions publiques, analyse IA et export PDF.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

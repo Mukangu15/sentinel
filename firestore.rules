@@ -1,0 +1,182 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTargetType(t) {
+      return t in ['DOMAIN', 'COMPANY', 'HANDLE', 'URL'];
+    }
+
+    function isValidRiskLevel(r) {
+      return r in ['CRITIQUE', 'ELEVE', 'MOYEN', 'FAIBLE', 'INFO'];
+    }
+
+    function isValidScanRecord(data, userId) {
+      return data.userId == userId &&
+        data.rawInput is string && data.rawInput.size() >= 1 && data.rawInput.size() <= 300 &&
+        data.normalizedTarget is string && data.normalizedTarget.size() >= 1 && data.normalizedTarget.size() <= 300 &&
+        (!('resolvedDomain' in data) || (data.resolvedDomain is string && data.resolvedDomain.size() <= 300)) &&
+        isValidTargetType(data.targetType) &&
+        data.scannedAtEpochMs is int && data.scannedAtEpochMs >= 0 &&
+        data.exposureScore is int && data.exposureScore >= 0 && data.exposureScore <= 100 &&
+        data.exposureLabel is string && data.exposureLabel.size() >= 1 && data.exposureLabel.size() <= 40 &&
+        data.breakdown is map &&
+        data.subdomains is list && data.subdomains.size() <= 60 &&
+        data.dnsRecords is list && data.dnsRecords.size() <= 60 &&
+        data.technologies is list && data.technologies.size() <= 40 &&
+        data.securityHeadersPresent is list && data.securityHeadersPresent.size() <= 15 &&
+        (data.securityHeadersPresent.size() == 0 || data.securityHeadersPresent[0] is string) &&
+        data.securityHeadersMissing is list && data.securityHeadersMissing.size() <= 15 &&
+        (data.securityHeadersMissing.size() == 0 || data.securityHeadersMissing[0] is string) &&
+        (!('tlsSummary' in data) || (data.tlsSummary is string && data.tlsSummary.size() <= 300)) &&
+        data.secretIndicators is list && data.secretIndicators.size() <= 30 &&
+        data.publicReposCount is int && data.publicReposCount >= 0 && data.publicReposCount <= 10000 &&
+        data.risks is list && data.risks.size() <= 40 &&
+        data.timeline is list && data.timeline.size() <= 30 &&
+        data.graphNodes is list && data.graphNodes.size() <= 40 &&
+        data.graphEdges is list && data.graphEdges.size() <= 50 &&
+        data.sourceStatuses is list && data.sourceStatuses.size() <= 15 &&
+        (!('aiAnalysis' in data) || data.aiAnalysis is map) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWatchedTarget(data, userId) {
+      return data.userId == userId &&
+        data.displayTarget is string && data.displayTarget.size() >= 1 && data.displayTarget.size() <= 300 &&
+        isValidTargetType(data.targetType) &&
+        data.lastScanId is string && data.lastScanId.size() >= 1 && data.lastScanId.size() <= 128 &&
+        data.lastExposureScore is int && data.lastExposureScore >= 0 && data.lastExposureScore <= 100 &&
+        data.lastSubdomainCount is int && data.lastSubdomainCount >= 0 && data.lastSubdomainCount <= 10000 &&
+        data.lastMissingHeadersCount is int && data.lastMissingHeadersCount >= 0 && data.lastMissingHeadersCount <= 50 &&
+        data.lastRepoCount is int && data.lastRepoCount >= 0 && data.lastRepoCount <= 10000 &&
+        data.lastCheckedEpochMs is int && data.lastCheckedEpochMs >= 0 &&
+        data.checkIntervalHours is int && data.checkIntervalHours >= 1 && data.checkIntervalHours <= 720 &&
+        data.active is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAlert(data, userId) {
+      return data.userId == userId &&
+        data.targetDisplay is string && data.targetDisplay.size() >= 1 && data.targetDisplay.size() <= 300 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.details is string && data.details.size() >= 1 && data.details.size() <= 1000 &&
+        isValidRiskLevel(data.severity) &&
+        data.scoreDelta is int && data.scoreDelta >= -100 && data.scoreDelta <= 100 &&
+        data.readStatus is bool &&
+        data.createdAtEpochMs is int && data.createdAtEpochMs >= 0 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/scans/{scanId} {
+      allow get: if isOwner(userId) && isValidId(scanId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(scanId) &&
+        incoming().keys().hasAll([
+          'userId', 'rawInput', 'normalizedTarget', 'targetType', 'scannedAtEpochMs',
+          'exposureScore', 'exposureLabel', 'breakdown', 'subdomains', 'dnsRecords',
+          'technologies', 'securityHeadersPresent', 'securityHeadersMissing',
+          'secretIndicators', 'publicReposCount', 'risks', 'timeline',
+          'graphNodes', 'graphEdges', 'sourceStatuses', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'rawInput', 'normalizedTarget', 'resolvedDomain', 'targetType', 'scannedAtEpochMs',
+          'exposureScore', 'exposureLabel', 'breakdown', 'subdomains', 'dnsRecords',
+          'technologies', 'securityHeadersPresent', 'securityHeadersMissing', 'tlsSummary',
+          'secretIndicators', 'publicReposCount', 'risks', 'timeline',
+          'graphNodes', 'graphEdges', 'sourceStatuses', 'aiAnalysis', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidScanRecord(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(scanId) &&
+        isValidScanRecord(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['aiAnalysis', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(scanId);
+    }
+
+    match /users/{userId}/watchedTargets/{targetId} {
+      allow get: if isOwner(userId) && isValidId(targetId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(targetId) &&
+        incoming().keys().hasAll([
+          'userId', 'displayTarget', 'targetType', 'lastScanId', 'lastExposureScore',
+          'lastSubdomainCount', 'lastMissingHeadersCount', 'lastRepoCount',
+          'lastCheckedEpochMs', 'checkIntervalHours', 'active', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayTarget', 'targetType', 'lastScanId', 'lastExposureScore',
+          'lastSubdomainCount', 'lastMissingHeadersCount', 'lastRepoCount',
+          'lastCheckedEpochMs', 'checkIntervalHours', 'active', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidWatchedTarget(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(targetId) &&
+        isValidWatchedTarget(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'lastScanId', 'lastExposureScore', 'lastSubdomainCount',
+          'lastMissingHeadersCount', 'lastRepoCount', 'lastCheckedEpochMs',
+          'checkIntervalHours', 'active', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(targetId);
+    }
+
+    match /users/{userId}/alerts/{alertId} {
+      allow get: if isOwner(userId) && isValidId(alertId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(alertId) &&
+        incoming().keys().hasAll([
+          'userId', 'targetDisplay', 'title', 'details', 'severity',
+          'scoreDelta', 'readStatus', 'createdAtEpochMs', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'targetDisplay', 'title', 'details', 'severity',
+          'scoreDelta', 'readStatus', 'createdAtEpochMs', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidAlert(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(alertId) &&
+        isValidAlert(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['readStatus', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(alertId);
+    }
+  }
+}

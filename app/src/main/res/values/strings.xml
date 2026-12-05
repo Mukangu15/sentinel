@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Sentinel</string>
+    <string name="sentinel_subtitle">CENTRE OSINT PASSIF</string>
+    <string name="nav_mission">Mission</string>
+    <string name="nav_surveillance">Surveillance</string>
+    <string name="nav_history">Historique</string>
+    <string name="nav_alerts">Alertes</string>
+    <string name="legal_badge">OSINT LÉGAL</string>
+    <string name="legal_title">Charte Légale &amp; Périmètre OSINT</string>
+    <string name="legal_accept_button">J\'accepte les conditions légales</string>
+    <string name="scan_button_label">Lancer l\'analyse</string>
+    <string name="scan_input_hint">ex: example.com, Acme Corp, @pseudo, https://...</string>
+    <string name="export_pdf_button">Exporter PDF</string>
+    <string name="watch_target_button">Surveiller</string>
+    <string name="unwatch_target_button">Surveillé</string>
+    <string name="ai_placeholder_notice">Mode IA de démonstration (réponses structurées locales) — L\'analyse IA Gemini complète nécessite l\'activation de Firebase AI Logic.</string>
+</resources>

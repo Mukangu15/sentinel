@@ -1,0 +1,138 @@
+{
+  "entities": {
+    "ScanRecord": {
+      "title": "ScanRecord",
+      "description": "Passive OSINT scan result stored per user with native maps and lists.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated owner UID" },
+        "rawInput": { "type": "string", "description": "Original user input" },
+        "normalizedTarget": { "type": "string", "description": "Normalized public target" },
+        "resolvedDomain": { "type": "string", "description": "Optional resolved domain" },
+        "targetType": { "type": "string", "enum": ["DOMAIN", "COMPANY", "HANDLE", "URL"] },
+        "scannedAtEpochMs": { "type": "integer", "description": "Scan timestamp in ms" },
+        "exposureScore": { "type": "integer", "description": "Exposure score 0..100" },
+        "exposureLabel": { "type": "string", "description": "CRITIQUE, ÉLEVÉ, MODÉRÉ, FAIBLE" },
+        "breakdown": { "type": "object", "description": "Score breakdown map" },
+        "subdomains": { "type": "array", "description": "Subdomain findings list" },
+        "dnsRecords": { "type": "array", "description": "Public DNS findings list" },
+        "technologies": { "type": "array", "description": "Detected technology findings" },
+        "securityHeadersPresent": { "type": "array", "description": "Present security headers" },
+        "securityHeadersMissing": { "type": "array", "description": "Missing security headers" },
+        "tlsSummary": { "type": "string", "description": "Optional TLS summary" },
+        "secretIndicators": { "type": "array", "description": "Public repo hygiene indicators" },
+        "publicReposCount": { "type": "integer", "description": "Inspected public repos count" },
+        "risks": { "type": "array", "description": "Risk findings list" },
+        "timeline": { "type": "array", "description": "Timeline events list" },
+        "graphNodes": { "type": "array", "description": "Attack surface graph nodes" },
+        "graphEdges": { "type": "array", "description": "Attack surface graph edges" },
+        "sourceStatuses": { "type": "array", "description": "OSINT source execution statuses" },
+        "aiAnalysis": { "type": "object", "description": "Optional Gemini AI structured analysis" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": [
+        "userId",
+        "rawInput",
+        "normalizedTarget",
+        "targetType",
+        "scannedAtEpochMs",
+        "exposureScore",
+        "exposureLabel",
+        "breakdown",
+        "subdomains",
+        "dnsRecords",
+        "technologies",
+        "securityHeadersPresent",
+        "securityHeadersMissing",
+        "secretIndicators",
+        "publicReposCount",
+        "risks",
+        "timeline",
+        "graphNodes",
+        "graphEdges",
+        "sourceStatuses",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WatchedTarget": {
+      "title": "WatchedTarget",
+      "description": "Surveillance target baseline tracked for changes.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayTarget": { "type": "string" },
+        "targetType": { "type": "string", "enum": ["DOMAIN", "COMPANY", "HANDLE", "URL"] },
+        "lastScanId": { "type": "string" },
+        "lastExposureScore": { "type": "integer" },
+        "lastSubdomainCount": { "type": "integer" },
+        "lastMissingHeadersCount": { "type": "integer" },
+        "lastRepoCount": { "type": "integer" },
+        "lastCheckedEpochMs": { "type": "integer" },
+        "checkIntervalHours": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "displayTarget",
+        "targetType",
+        "lastScanId",
+        "lastExposureScore",
+        "lastSubdomainCount",
+        "lastMissingHeadersCount",
+        "lastRepoCount",
+        "lastCheckedEpochMs",
+        "checkIntervalHours",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChangeAlert": {
+      "title": "ChangeAlert",
+      "description": "Alert triggered when a watched target changes.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "targetDisplay": { "type": "string" },
+        "title": { "type": "string" },
+        "details": { "type": "string" },
+        "severity": { "type": "string", "enum": ["CRITIQUE", "ELEVE", "MOYEN", "FAIBLE", "INFO"] },
+        "scoreDelta": { "type": "integer" },
+        "readStatus": { "type": "boolean" },
+        "createdAtEpochMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "targetDisplay",
+        "title",
+        "details",
+        "severity",
+        "scoreDelta",
+        "readStatus",
+        "createdAtEpochMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/scans/{scanId}": {
+      "schema": { "$ref": "#/entities/ScanRecord" },
+      "description": "User-isolated OSINT scan records."
+    },
+    "/users/{userId}/watchedTargets/{targetId}": {
+      "schema": { "$ref": "#/entities/WatchedTarget" },
+      "description": "User-isolated surveillance targets."
+    },
+    "/users/{userId}/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/ChangeAlert" },
+      "description": "User-isolated change-detection alerts."
+    }
+  }
+}
